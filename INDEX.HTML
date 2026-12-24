@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A.KRONA Universal</title>
+<style>
+:root{
+--bg:#050b16;--panel:#0c1930;--panel2:#112542;
+--blue:#168cff;--cyan:#42dfff;--text:#eaf5ff;
+--muted:#91a9c5;--border:#203b5e;--green:#35dfa0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+font-family:Arial,sans-serif}
+header{position:sticky;top:0;z-index:10;background:#081326;
+padding:14px 18px;border-bottom:1px solid var(--border);
+display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:23px;font-weight:bold;color:var(--cyan)}
+.status{font-size:12px;color:var(--muted)}
+nav{display:flex;overflow-x:auto;gap:7px;padding:10px;
+position:sticky;top:53px;z-index:9;background:#071020}
+button,select,input,textarea{font:inherit}
+button,select,input,textarea{color:var(--text);
+background:var(--panel2);border:1px solid var(--border);
+border-radius:9px;padding:10px}
+button{cursor:pointer}
+button:hover{border-color:var(--cyan)}
+nav button{white-space:nowrap}
+main{max-width:1100px;margin:auto;padding:15px}
+.page{display:none}
+.page.active{display:block}
+.card{background:var(--panel);border:1px solid var(--border);
+border-radius:15px;padding:16px;margin-bottom:14px}
+h2{font-size:19px;margin:0 0 14px}
+h3{font-size:15px}
+small,.muted{color:var(--muted);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.stat{background:var(--panel2);padding:13px;border-radius:10px}
+.stat strong{display:block;margin-top:7px;font-size:19px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1;min-width:100px}
+input,select,textarea{width:100%;margin:5px 0}
+input[type=range]{padding:5px;accent-color:var(--blue)}
+input[type=color]{height:43px}
+textarea{min-height:75px}
+.primary{background:#0759a9;border-color:var(--blue)}
+.eyes{display:flex;justify-content:center;gap:22px;padding:24px}
+.eye{width:70px;height:82px;background:var(--blue);
+border-radius:24px;box-shadow:0 0 20px #168cff77;
+transition:all .2s}
+.expression{display:flex;flex-wrap:wrap;gap:7px}
+.expression button{font-size:12px}
+.game{background:var(--panel2);padding:14px;border-radius:12px}
+.game button{margin:3px}
+.setting{padding:12px 0;border-bottom:1px solid var(--border)}
+.setting:last-child{border:0}
+.setting label{display:block;font-size:14px;margin-bottom:6px}
+.setting output{float:right;color:var(--cyan)}
+#log{height:130px;overflow:auto;font-size:12px;line-height:1.7}
+footer{text-align:center;color:var(--muted);padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+<div class="logo">A.KRONA</div>
+<div class="status" id="connectionStatus">DISCONNECTED</div>
+</header>
+
+<nav>
+<button onclick="page('dashboard')">Dashboard</button>
+<button onclick="page('assistant')">Assistant</button>
+<button onclick="page('arcade')">Arcade</button>
+<button onclick="page('expressions')">Expressions</button>
+<button onclick="page('music')">Music</button>
+<button onclick="page('settings')">Settings</button>
+</nav>
+
+<main>
+
+<section id="dashboard" class="page active">
+<div class="card">
+<h2>KRONA Core</h2>
+<div class="eyes">
+<div class="eye" id="eye1"></div>
+<div class="eye" id="eye2"></div>
+</div>
+<center>
+<strong id="greeting">HELLO. I AM KRONA.</strong>
+<p class="muted" id="deviceMessage">Waiting for connection</p>
+</center>
+</div>
+
+<div class="grid">
+<div class="stat">Controller<strong id="boardStatus">Not selected</strong></div>
+<div class="stat">Wi-Fi<strong id="wifiStatus">Offline</strong></div>
+<div class="stat">Battery<strong id="batteryStatus">--</strong></div>
+<div class="stat">Audio worker<strong id="audioStatus">Unknown</strong></div>
+<div class="stat">Brightness<strong id="brightnessStatus">80%</strong></div>
+<div class="stat">Volume<strong id="volumeStatus">55%</strong></div>
+</div>
+
+<div class="card">
+<h2>Send text to TFT</h2>
+<input id="displayText" maxlength="120" placeholder="Type text for KRONA">
+<button class="primary" onclick="sendDisplay()">Send to display</button>
+</div>
+
+<div class="card">
+<h2>Quick controls</h2>
+<div class="row">
+<button onclick="command('dashboard')">Dashboard</button>
+<button onclick="command('wake')">Wake</button>
+<button onclick="command('sleep')">Sleep</button>
+<button onclick="refreshStatus()">Refresh status</button>
+</div>
+</div>
+</section>
+
+<section id="assistant" class="page">
+<div class="card">
+<h2>KRONA Assistant</h2>
+<div id="chat" class="game">KRONA: Hello. How can I help?</div>
+<textarea id="message" placeholder="Type a message or command"></textarea>
+<div class="row">
+<button class="primary" onclick="ask()">Send</button>
+<button onclick="voiceInput()">Voice input</button>
+</div>
+<p class="muted">Browser speech support varies. Online AI needs a configured secure backend. Offline commands are handled locally.</p>
+</div>
+</section>
+
+<section id="arcade" class="page">
+<div class="card">
+<h2>KRONA Arcade</h2>
+<p class="muted">Ten games. App controls work here; physical TTP223 synchronisation requires matching firmware.</p>
+<div class="grid" id="gameList"></div>
+<div id="gameArea" class="game">Choose a game.</div>
+</div>
+</section>
+
+<section id="expressions" class="page">
+<div class="card">
+<h2>Expression Studio</h2>
+<div class="eyes">
+<div class="eye" id="preview1"></div>
+<div class="eye" id="preview2"></div>
+</div>
+<div class="expression" id="expressionList"></div>
+</div>
+</section>
+
+<section id="music" class="page">
+<div class="card">
+<h2>KRONA Music</h2>
+<p id="musicStatus">Ready</p>
+<div class="row">
+<button class="primary" onclick="playMusic()">Play original music</button>
+<button onclick="pauseMusic()">Pause</button>
+<button onclick="stopMusic()">Stop</button>
+</div>
+<p class="muted">Original synthesized browser music can play locally. Speaker playback through KRONA requires compatible audio-worker firmware.</p>
+<h3>Spotify</h3>
+<p class="muted">Official Spotify authorization and a supported playback device are required. This HTML does not implement Spotify playback.</p>
+<button onclick="log('Spotify integration requires secure backend setup')">Spotify setup information</button>
+</div>
+</section>
+
+<section id="settings" class="page">
+
+<div class="card">
+<h2>1. Universal Board Selection</h2>
+<label>Main controller</label>
+<select id="board" onchange="selectBoard()">
+<option value="">Select board</option>
+<option value="esp8266">ESP8266 NodeMCU / ESP-12E</option>
+<option value="esp32">ESP32</option>
+<option value="esp32c3">ESP32-C3 Mini</option>
+<option value="esp32c6">ESP32-C6</option>
+<option value="pico">Raspberry Pi Pico H (network adapter required)</option>
+<option value="nano">Arduino Nano (network adapter required)</option>
+<option value="custom">Custom HTTP-compatible board</option>
+</select>
+<p id="boardInfo" class="muted">Select your main controller.</p>
+<label>Audio worker</label>
+<select id="audioBoard" onchange="saveSetting('audioBoard',this.value)">
+<option value="pico">Raspberry Pi Pico H</option>
+<option value="nano">Arduino Nano</option>
+<option value="esp8266">ESP8266</option>
+<option value="esp32">ESP32</option>
+<option value="none">No external audio worker</option>
+</select>
+</div>
+
+<div class="card">
+<h2>2. Connection Settings</h2>
+<label>Device address</label>
+<input id="deviceAddress" value="http://akrona.local">
+<div class="row">
+<button class="primary" onclick="connect()">Connect</button>
+<button onclick="disconnect()">Disconnect</button>
+<button onclick="discover()">Auto discover</button>
+</div>
+<div class="setting">
+<label>Automatic reconnection</label>
+<input type="checkbox" id="autoReconnect" checked>
+</div>
+<div class="setting">
+<label>Automatic device discovery</label>
+<input type="checkbox" id="autoDiscovery" checked>
+</div>
+<p class="muted">QR pairing and Wi-Fi recovery must be implemented in the selected board firmware.</p>
+</div>
+
+<div class="card">
+<h2>3. Display Settings</h2>
+
+<div class="setting">
+<label>Screen brightness <output id="brightnessValue">80%</output></label>
+<input id="brightness" type="range" min="0" max="100" value="80"
+oninput="updateRange('brightness')">
+</div>
+
+<div class="setting">
+<label>Backlight</label>
+<select id="backlight" onchange="settingCommand('backlight',this.value)">
+<option value="on">On</option>
+<option value="off">Off</option>
+</select>
+</div>
+
+<div class="setting">
+<label>Screen timeout</label>
+<select id="timeout" onchange="settingCommand('timeout',this.value)">
+<option value="0">Never</option>
+<option value="30">30 seconds</option>
+<option value="60">1 minute</option>
+<option value="300">5 minutes</option>
+<option value="600">10 minutes</option>
+</select>
+</div>
+
+<div class="setting">
+<label>TFT text size</label>
+<select id="textSize" onchange="settingCommand('textSize',this.value)">
+<option value="small">Small</option>
+<option value="medium" selected>Medium</option>
+<option value="large">Large</option>
+</select>
+</div>
+
+<button class="primary" onclick="applyDisplay()">Apply display settings</button>
+</div>
+
+<div class="card">
+<h2>4. Audio Settings</h2>
+
+<div class="setting">
+<label>Speaker volume <output id="volumeValue">55%</output></label>
+<input id="volume" type="range" min="0" max="100" value="55"
+oninput="updateRange('volume')">
+</div>
+
+<div class="setting">
+<label>Mute</label>
+<input type="checkbox" id="mute" onchange="applyAudio()">
+</div>
+
+<div class="setting">
+<label>Sound effects</label>
+<input type="checkbox" id="soundEffects" checked onchange="saveSetting('soundEffects',this.checked)">
+</div>
+
+<div class="setting">
+<label>Voice output</label>
+<select id="voiceOutput" onchange="saveSetting('voiceOutput',this.value)">
+<option value="robot">Robot voice</option>
+<option value="standard">Standard voice</option>
+<option value="off">Disabled</option>
+</select>
+</div>
+
+<button class="primary" onclick="applyAudio()">Apply audio settings</button>
+</div>
+
+<div class="card">
+<h2>5. Eye and Appearance Settings</h2>
+
+<div class="setting">
+<label>Eye colour</label>
+<input type="color" id="eyeColor" value="#168cff"
+oninput="previewAppearance()">
+</div>
+
+<div class="setting">
+<label>Eye width <output id="eyeWidthValue">70</output></label>
+<input type="range" id="eyeWidth" min="45" max="100" value="70"
+oninput="previewAppearance()">
+</div>
+
+<div class="setting">
+<label>Eye animation speed</label>
+<select id="eyeSpeed">
+<option value="slow">Slow</option>
+<option value="normal" selected>Normal</option>
+<option value="fast">Fast</option>
+</select>
+</div>
+
+<div class="setting">
+<label>Automatic expressions</label>
+<input type="checkbox" id="autoExpressions" checked>
+</div>
+
+<label>Greeting</label>
+<input id="greetingText" value="HELLO. I AM KRONA.">
+<button class="primary" onclick="applyAppearance()">Apply appearance</button>
+</div>
+
+<div class="card">
+<h2>6. Power Settings</h2>
+<div class="setting">
+<label>Automatic sleep</label>
+<input type="checkbox" id="autoSleep">
+</div>
+<div class="setting">
+<label>Battery warning</label>
+<input type="checkbox" id="batteryWarning" checked>
+</div>
+<div class="setting">
+<label>Low-power mode</label>
+<input type="checkbox" id="lowPower">
+</div>
+<button class="primary" onclick="applyPower()">Apply power settings</button>
+</div>
+
+<div class="card">
+<h2>7. Assistant Settings</h2>
+<div class="setting">
+<label>Voice input</label>
+<select id="voiceInput">
+<option value="browser">Browser speech recognition</option>
+<option value="disabled">Disabled</option>
+</select>
+</div>
+<div class="setting">
+<label>Listening mode</label>
+<select id="listening">
+<option value="always">Always listening (firmware support required)</option>
+<option value="command">Command activated</option>
+<option value="manual">Manual</option>
+</select>
+</div>
+<div class="setting">
+<label>Language behaviour</label>
+<select id="language">
+<option value="auto">Automatic detection</option>
+<option value="en">English</option>
+<option value="ta">Tamil</option>
+<option value="hi">Hindi</option>
+</select>
+</div>
+<div class="setting">
+<label>Offline fallback</label>
+<input type="checkbox" id="offlineFallback" checked>
+</div>
+<button class="primary" onclick="applyAssistant()">Apply assistant settings</button>
+</div>
+
+<div class="card">
+<h2>8. Game Settings</h2>
+<div class="setting">
+<label>Difficulty</label>
+<select id="difficulty">
+<option value="easy">Easy</option>
+<option value="normal" selected>Normal</option>
+<option value="hard">Hard</option>
+</select>
+</div>
+<div class="setting">
+<label>Game sound</label>
+<input type="checkbox" id="gameSound" checked>
+</div>
+<div class="setting">
+<label>Physical TTP223 control</label>
+<input type="checkbox" id="touchControl" checked>
+</div>
+<button class="primary" onclick="applyGames()">Apply game settings</button>
+</div>
+
+<div class="card">
+<h2>9. Device Information</h2>
+<div class="grid">
+<div class="stat">Board<strong id="infoBoard">Unknown</strong></div>
+<div class="stat">Firmware<strong id="firmware">Unknown</strong></div>
+<div class="stat">Wi-Fi<strong id="infoWifi">Unknown</strong></div>
+<div class="stat">Battery<strong id="infoBattery">Unknown</strong></div>
+</div>
+</div>
+
+<div class="card">
+<h2>10. Activity Log</h2>
+<div id="log">A.KRONA initialized.</div>
+<button onclick="clearLog()">Clear log</button>
+</div>
+
+</section>
+</main>
+
+<footer>A.KRONA UNIVERSAL • API v1</footer>
+
+<script>
+"use strict";
+
+const API="/api/v1";
+let base="";
+let connected=false;
+let audio=null;
+let oscillators=[];
+let activeGame="";
+let gameScore=0;
+
+const $=id=>document.getElementById(id);
+
+function page(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+$(id).classList.add("active");
+}
+
+function log(message){
+$("log").innerHTML+=`<div>${new Date().toLocaleTimeString()} — ${escapeHTML(message)}</div>`;
+$("log").scrollTop=$("log").scrollHeight;
+}
+
+function escapeHTML(s){
+return String(s).replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+}
+
+function selectBoard(){
+const board=$("board").value;
+$("infoBoard").textContent=board||"Unknown";
+$("boardStatus").textContent=board||"Not selected";
+const descriptions={
+esp8266:"ESP8266 NodeMCU: suitable for the current main controller firmware.",
+esp32:"ESP32: requires its matching firmware adapter.",
+esp32c3:"ESP32-C3: requires its matching firmware adapter.",
+esp32c6:"ESP32-C6: requires its matching firmware adapter.",
+pico:"Pico H requires an external Wi-Fi/network adapter for this HTTP app.",
+nano:"Arduino Nano requires an external network adapter.",
+custom:"Use a board with the documented A.KRONA HTTP API."
+};
+$("boardInfo").textContent=descriptions[board]||"Select a board.";
+saveSetting("board",board);
+}
+
+function address(){
+return $("deviceAddress").value.trim().replace(/\/+$/,"");
+}
+
+async function request(path,method="GET",data=null){
+if(!base)throw Error("Connect to a device first");
+const options={method,headers:{"Content-Type":"application/json"}};
+if(data)options.body=JSON.stringify(data);
+const controller=new AbortController();
+const timer=setTimeout(()=>controller.abort(),4000);
+options.signal=controller.signal;
+try{
+const response=await fetch(base+API+path,options);
+if(!response.ok)throw Error("HTTP "+response.status);
+return await response.json().catch(()=>({ok:true}));
+}finally{clearTimeout(timer)}
+}
+
+async function connect(){
+base=address();
+if(!base){log("Enter device address");return}
+try{
+await request("/info");
+connected=true;
+$("connectionStatus").textContent="CONNECTED";
+$("connectionStatus").style.color="var(--green)";
+$("deviceMessage").textContent="KRONA connected";
+log("Connected to "+base);
+refreshStatus();
+}catch(e){
+connected=false;
+$("connectionStatus").textContent="CONNECTION FAILED";
+$("deviceMessage").textContent="Could not connect. Check firmware, Wi-Fi and address.";
+log("Connection failed: "+e.message);
+}
+}
+
+function disconnect(){
+connected=false;base="";
+$("connectionStatus").textContent="DISCONNECTED";
+$("deviceMessage").textContent="Device disconnected";
+log("Disconnected");
+}
+
+async function discover(){
+$("deviceAddress").value="http://akrona.local";
+await connect();
+}
+
+async function sendDisplay(){
+const text=$("displayText").value.trim();
+if(!text)return;
+try{
+await request("/display","POST",{text,duration:5000});
+log("Display text sent");
+}catch(e){log("Display error: "+e.message)}
+}
+
+async function command(name){
+try{await request("/command","POST",{command:name});log("Command: "+name)}
+catch(e){log("Command failed: "+e.message)}
+}
+
+async function refreshStatus(){
+try{
+const s=await request("/status");
+$("wifiStatus").textContent=s.wifi?"Connected":"Offline";
+$("batteryStatus").textContent=s.batteryPercent!=null?s.batteryPercent+"%":"--";
+$("audioStatus").textContent=s.audioWorker?"Connected":"Unknown";
+$("infoWifi").textContent=$("wifiStatus").textContent;
+$("infoBattery").textContent=$("batteryStatus").textContent;
+$("firmware").textContent=s.firmware||"Unknown";
+}catch(e){log("Status unavailable: "+e.message)}
+}
+
+function updateRange(id){
+const v=$(id).value;
+$(id+"Value").textContent=v+"%";
+if(id==="brightness")$("brightnessStatus").textContent=v+"%";
+if(id==="volume")$("volumeStatus").textContent=v+"%";
+}
+
+async function settingCommand(key,value){
+try{await request("/settings","POST",{[key]:value});log(key+" updated")}
+catch(e){log(key+" pending: "+e.message)}
+}
+
+async function applyDisplay(){
+const settings={
+brightness:+$("brightness").value,
+backlight:$("backlight").value,
+timeout:+$("timeout").value,
+textSize:$("textSize").value
+};
+await settingCommand("display",settings);
+}
+
+async function applyAudio(){
+const settings={
+volume:$("mute").checked?0:+$("volume").value,
+mute:$("mute").checked,
+soundEffects:$("soundEffects").checked,
+voiceOutput:$("voiceOutput").value
+};
+volume=settings.volume/100;
+await settingCommand("audio",settings);
+}
+
+function previewAppearance(){
+const colour=$("eyeColor").value;
+const width=+$("eyeWidth").value;
+$("eyeWidthValue").textContent=width;
+["eye1","eye2","preview1","preview2"].forEach(id=>{
+$(id).style.background=colour;
+$(id).style.width=width+"px";
+});
+}
+
+async function applyAppearance(){
+previewAppearance();
+const settings={
+eyeColor:$("eyeColor").value,
+eyeWidth:+$("eyeWidth").value,
+eyeSpeed:$("eyeSpeed").value,
+autoExpressions:$("autoExpressions").checked,
+greeting:$("greetingText").value
+};
+$("greeting").textContent=settings.greeting;
+await settingCommand("appearance",settings);
+}
+
+async function applyPower(){
+await settingCommand("power",{
+autoSleep:$("autoSleep").checked,
+batteryWarning:$("batteryWarning").checked,
+lowPower:$("lowPower").checked
+});
+}
+
+async function applyAssistant(){
+await settingCommand("assistant",{
+voiceInput:$("voiceInput").value,
+listening:$("listening").value,
+language:$("language").value,
+offlineFallback:$("offlineFallback").checked
+});
+}
+
+async function applyGames(){
+await settingCommand("games",{
+difficulty:$("difficulty").value,
+sound:$("gameSound").checked,
+touchControl:$("touchControl").checked
+});
+}
+
+function saveSetting(key,value){
+try{localStorage.setItem("akrona_"+key,JSON.stringify(value))}
+catch(e){}
+}
+
+function loadSetting(key,fallback){
+try{
+const v=localStorage.getItem("akrona_"+key);
+return v===null?fallback:JSON.parse(v);
+}catch(e){return fallback}
+}
+
+function ask(){
+const text=$("message").value.trim();
+if(!text)return;
+$("chat").innerHTML+="<p>You: "+escapeHTML(text)+"</p>";
+$("message").value="";
+const lower=text.toLowerCase();
+let answer="I need an online AI service for that answer.";
+if(lower.includes("hello")||lower.includes("hey krona"))answer="Hello. KRONA is ready.";
+else if(lower.includes("time"))answer="The time is "+new Date().toLocaleTimeString();
+else if(lower.includes("date"))answer="Today is "+new Date().toLocaleDateString();
+else if(lower.includes("status")){answer="Checking device status.";refreshStatus()}
+else if(lower.includes("sleep")){answer="Entering sleep command.";command("sleep")}
+else if(lower.includes("wake")){answer="Waking up.";command("wake")}
+$("chat").innerHTML+="<p>KRONA: "+escapeHTML(answer)+"</p>";
+}
+
+function voiceInput(){
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!Speech){log("Speech recognition unavailable in this browser");return}
+const rec=new Speech();
+rec.lang="en-IN";
+rec.onresult=e=>{
+$("message").value=e.results[0][0].transcript;
+ask();
+};
+rec.onerror=e=>log("Voice error: "+e.error);
+rec.start();
+}
+
+const expressions=[
+"Normal","Happy","Sad","Thinking","Listening","Speaking",
+"Surprised","Curious","Sleepy","Sleeping","Angry","Excited",
+"Confused","Focused","Shy","Proud","Relaxed","Bored",
+"Alert","Question","Answer","Loading","Connecting","Connected",
+"Disconnected","No Wi-Fi","Low Battery","Charging","Petting",
+"Gaming","Victory","Failure","Celebrating","Music","Dancing",
+"Waiting","Scanning","Searching","Error","Warning","Calm",
+"Blink","Wink","Greeting","Goodbye","Love","Wonder"
+];
+
+function setExpression(name){
+$("deviceMessage").textContent=name;
+$("greeting").textContent=name.toUpperCase();
+request("/expression","POST",{expression:name}).catch(()=>{});
+log("Expression: "+name);
+}
+
+expressions.forEach(name=>{
+const b=document.createElement("button");
+b.textContent=name;
+b.onclick=()=>setExpression(name);
+$("expressionList").appendChild(b);
+});
+
+const games=[
+"Neon Reflex","Cyber Grid","Codebreaker","Memory Matrix",
+"Laser Logic","Number Protocol","Signal Sequence",
+"Tactical Tic-Tac-Toe","Orbit Control","Pattern Lock"
+];
+
+games.forEach((name,i)=>{
+const div=document.createElement("div");
+div.className="game";
+div.innerHTML="<strong>"+(i+1)+". "+name+"</strong><p><button>Play</button></p>";
+div.querySelector("button").onclick=()=>startGame(name,i);
+$("gameList").appendChild(div);
+});
+
+function startGame(name,index){
+activeGame=name;
+gameScore=0;
+$("gameArea").innerHTML="<h3>"+escapeHTML(name)+"</h3><p>Game started. Score: <span id='score'>0</span></p><button onclick='gameAction()'>Action / Touch</button><button onclick='startGame(activeGame,"+index+")'>Restart</button><p id='gameHint'>Complete the challenge.</p>";
+request("/game","POST",{action:"start",game:name}).catch(()=>{});
+}
+
+function gameAction(){
+gameScore++;
+if($("score"))$("score").textContent=gameScore;
+if($("gameHint"))$("gameHint").textContent="Action registered. Continue the challenge!";
+request("/game","POST",{action:"input",game:activeGame,score:gameScore}).catch(()=>{});
+}
+
+function audioStart(){
+const AC=window.AudioContext||window.webkitAudioContext;
+if(!AC){log("Web Audio unavailable");return}
+if(!audio)audio=new AC();
+return audio;
+}
+
+function playMusic(){
+const ctx=audioStart();
+if(!ctx)return;
+stopMusic();
+const notes=[220,277,330,440,330,277,220,165];
+notes.forEach((freq,i)=>{
+const osc=ctx.createOscillator();
+const gain=ctx.createGain();
+osc.type="sine";
+osc.frequency.value=freq;
+gain.gain.value=0;
+osc.connect(gain);
+gain.connect(ctx.destination);
+const start=ctx.currentTime+i*.34;
+gain.gain.setValueAtTime(0,start);
+gain.gain.linearRampToValueAtTime(volume*.13,start+.04);
+gain.gain.linearRampToValueAtTime(0,start+.28);
+osc.start(start);
+osc.stop(start+.3);
+oscillators.push(osc);
+});
+$("musicStatus").textContent="Playing original browser music";
+request("/audio","POST",{command:"melody",track:"neon-pulse",volume}).catch(()=>{});
+}
+
+function pauseMusic(){
+if(audio&&audio.state==="running")audio.suspend();
+request("/audio","POST",{command:"pause"}).catch(()=>{});
+$("musicStatus").textContent="Paused";
+}
+
+function stopMusic(){
+if(audio&&audio.state==="suspended")audio.resume();
+oscillators.forEach(o=>{try{o.stop()}catch(e){}});
+oscillators=[];
+request("/audio","POST",{command:"stop"}).catch(()=>{});
+$("musicStatus").textContent="Stopped";
+}
+
+function setVolume(v){
+volume=+$("volume").value/100;
+updateRange("volume");
+request("/audio","POST",{command:"volume",value:+v}).catch(()=>{});
+}
+
+function spotifyInfo(){
+alert("Spotify requires official authorization, a secure backend and a supported playback device. This app does not yet implement Spotify playback.");
+}
+
+function clearLog(){$("log").innerHTML=""}
+
+selectBoard();
+previewAppearance();
+updateRange("brightness");
+updateRange("volume");
+
+$("board").value=loadSetting("board","");
+$("audioBoard").value=loadSetting("audioBoard","pico");
+selectBoard();
+
+if($("autoDiscovery").checked){
+setTimeout(()=>{if(!connected)discover()},1500);
+}
+
+if($("autoReconnect").checked){
+setInterval(()=>{
+if(!connected&&$("autoReconnect").checked&&base===""){
+// Reconnection can be attempted after a device address is configured.
+}
+},10000);
+}
+</script>
+</body>
+</html>
